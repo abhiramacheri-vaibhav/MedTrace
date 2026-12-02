@@ -208,9 +208,7 @@ export default function Verify() {
         </div>
         <div className="right">
           <div className="box form-stack" style={{ padding: 18, gap: 12 }}>
-            <div className="photo-ph">
-              Photo coming: side of a medicine box, lot number circled
-            </div>
+            <LotBoxPicture />
             <div className="tips">
               {TIPS.map((t) => (
                 <div key={t.text}>
@@ -387,5 +385,29 @@ export default function Verify() {
         </div>
       )}
     </main>
+  );
+}
+
+// A drawn medicine box with the lot number circled, so patients know what to look for.
+function LotBoxPicture() {
+  return (
+    <svg className="lot-pic" viewBox="0 0 420 230" role="img"
+      aria-label="Side of a medicine box. The lot number, printed near the expiry date, is circled.">
+      {/* box: top face, side face */}
+      <path d="M70 60 L120 28 L380 28 L330 60 Z" fill="#FFE3CC" stroke="var(--ink)" strokeWidth="4" strokeLinejoin="round" />
+      <path d="M330 60 L380 28 L380 182 L330 214 Z" fill="#FFC9A3" stroke="var(--ink)" strokeWidth="4" strokeLinejoin="round" />
+      <rect x="70" y="60" width="260" height="154" rx="6" fill="#fff" stroke="var(--ink)" strokeWidth="4" />
+      {/* label */}
+      <rect x="70" y="60" width="260" height="38" fill="var(--c-distributor)" stroke="var(--ink)" strokeWidth="4" />
+      <text x="90" y="86" fontFamily="var(--display)" fontWeight="700" fontSize="20" fill="#fff">Insulin 100IU</text>
+      <text x="96" y="126" fontFamily="var(--body)" fontWeight="700" fontSize="13" fill="var(--ink2)">Keep at 2–8 °C</text>
+      <text x="96" y="156" fontFamily="var(--mono)" fontSize="15" fill="var(--ink)">EXP 11/2027</text>
+      <text x="96" y="189" fontFamily="var(--mono)" fontWeight="700" fontSize="15" fill="var(--ink)">LOT INS-2611-A</text>
+      {/* the circle, with a note pointing at it */}
+      <ellipse cx="166" cy="184" rx="80" ry="19" fill="none" stroke="var(--c-patient)" strokeWidth="5" />
+      <text x="232" y="136" fontFamily="var(--display)" fontWeight="700" fontSize="17" fill="var(--c-patient)">Type this</text>
+      <path d="M272 144 Q276 160 252 170" fill="none" stroke="var(--c-patient)" strokeWidth="4" strokeLinecap="round" />
+      <path d="M262 172 L252 170 L257 161" fill="none" stroke="var(--c-patient)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
