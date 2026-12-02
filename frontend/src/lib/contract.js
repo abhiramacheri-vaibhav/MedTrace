@@ -63,6 +63,17 @@ export function readContract() {
   const p = readProvider();
   return p ? new Contract(CONFIG.address, CONFIG.abi, p) : null;
 }
+/**
+ * A read-only contract that always talks to the network's public endpoint, never to the
+ * browser wallet. The patient page uses it, so a check works even when MetaMask is installed
+ * but set to a different network (or the visitor has no wallet at all).
+ */
+export function publicReadContract() {
+  if (!CONFIG) return null;
+  const rpc = NETWORKS[CONFIG.chainId]?.rpc ?? NETWORKS[31337].rpc;
+  const provider = new JsonRpcProvider(rpc, CONFIG.chainId ?? undefined, CONFIG.chainId ? { staticNetwork: true } : undefined);
+  return new Contract(CONFIG.address, CONFIG.abi, provider);
+}
 export function writeContract(signer) {
   return new Contract(CONFIG.address, CONFIG.abi, signer);
 }

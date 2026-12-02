@@ -1,7 +1,7 @@
 // Wallet context: who is connected, what role they have, contract handles, the participant roster.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { BrowserProvider, JsonRpcProvider } from "ethers";
-import { CONFIG, NETWORKS, detectRole, loadParticipants, readContract, writeContract } from "./contract.js";
+import { CONFIG, NETWORKS, detectRole, loadParticipants, publicReadContract, readContract, writeContract } from "./contract.js";
 
 const WalletContext = createContext(null);
 
@@ -16,6 +16,7 @@ export function WalletProvider({ children }) {
   const [participants, setParticipants] = useState({});
 
   const reader = useMemo(() => readContract(), []);
+  const publicReader = useMemo(() => publicReadContract(), []);
   // Local dev / recording mode: on the Hardhat network, ?as=<address> signs with that unlocked
   // node account instead of a browser wallet. Ignored on any public network.
   const devAs = useMemo(() => {
@@ -90,7 +91,7 @@ export function WalletProvider({ children }) {
   const value = {
     devAs,
     config: CONFIG, network: NETWORKS[CONFIG?.chainId], hasWallet, account, chainId, wrongNetwork, role, name, busy, error,
-    connect, disconnect, switchNetwork, reader, writer: signer ? writeContract(signer) : null,
+    connect, disconnect, switchNetwork, reader, publicReader, writer: signer ? writeContract(signer) : null,
     participants, refreshParticipants,
     // Name + role for any address, falling back to a short address.
     who: (addr) => participants[addr?.toLowerCase()] || null,
