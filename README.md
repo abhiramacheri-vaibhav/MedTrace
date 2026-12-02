@@ -5,6 +5,12 @@
 
 > **Status: Final Project (due 12/04/2026).** The contract is deployed and verified on Polygon Amoy, every role has a page in the web app, and the test suite (120 tests) covers 100 % of statements, branches, functions and lines. Section 6 takes you from a fresh clone to a running app.
 
+| Safe batch (lot `INS-2611-A`) | Batch with a temperature alert (lot `SENSOR-TEST-001`) |
+|---|---|
+| ![Patient page: safe to use](docs/screenshots/patient-safe.png) | ![Patient page: do not use](docs/screenshots/patient-do-not-use.png) |
+
+*The patient page reading the live Polygon Amoy contract. No wallet is needed.*
+
 ---
 
 ## 1. Project Description
@@ -19,16 +25,16 @@ Prescription medicines pass through manufacturers, distributors, and pharmacies,
 - **Cold chain:** temperature alerts from a simulated IoT sensor
 - **Regulator actions:** certification and recalls
 
-Anyone - including a patient, can look up a batch and see its full history and a simple **"safe to use"** answer.
+Anyone, including a patient, can look up a batch and see its full history and a simple **"safe to use"** answer.
 
 ### Stakeholders and roles
 
 | Role | Who | What they can do on-chain |
 |---|---|---|
 | Admin | Network operator (deployer) | Onboard or remove participants |
-| Manufacturer | Drug maker | `registerBatch`, start hand-offs, attach documents |
-| Distributor | Wholesaler or logistics firm | `confirmReceipt`, pass the batch on |
-| Pharmacy | Retail or hospital pharmacy | `confirmReceipt`, `markDispensed` |
+| Manufacturer | Drug maker | `registerBatch`, then hand-offs and documents while holding the batch |
+| Distributor | Wholesaler or logistics firm | `confirmReceipt`, then hand-offs and documents while holding |
+| Pharmacy | Retail or hospital pharmacy | `confirmReceipt`, `markDispensed`, documents while holding |
 | Regulator | Health authority | `certifyBatch`, `recallBatch`, attach certificates |
 | Sensor | IoT simulator wallet | `recordTemperatureAlert` |
 | Patient | Public | Read-only: `verifyBatch`, `getHistory` (free, no wallet needed) |
@@ -75,7 +81,9 @@ medtrace/
 │   └── scripts/sync-contract.mjs   # writes src/contract.json (address + ABI) for a network
 ├── docs/
 │   ├── architecture.png            # system architecture diagram
-│   └── design.md                   # detailed design notes
+│   ├── design.md                   # detailed design notes
+│   ├── custom-errors.md            # every custom error and when it fires
+│   └── screenshots/                # patient page screenshots used above
 ├── hardhat.config.js
 ├── package.json
 └── .env.example                    # template for secrets (never commit .env)
@@ -103,7 +111,7 @@ The interface (`IMedTrace.sol`) defines every type, event, and function. `MedTra
 | `totalBatches()` | Anyone | Number of batches registered so far (also the newest batch ID) |
 | `verifyBatch(batchId)` | Anyone | Returns `exists`, `safeToUse`, `status`, and `holder` for the patient page |
 
-**Custom errors:** Contract validation uses named custom errors; see [the error names and integration handoff](docs/custom-errors.md) for test assertions, suggested frontend messages, and deployment compatibility.
+**Custom errors:** every failed check reverts with a named custom error (23 in total, plus OpenZeppelin's `AccessControlUnauthorizedAccount` for role checks). The web app turns each one into a plain sentence. The full list is in [`docs/custom-errors.md`](docs/custom-errors.md).
 
 **Events:** `BatchRegistered`, `CustodyTransferred`, `ReceiptConfirmed`, `BatchDispensed`, `DocumentAttached`, `TempAlert`, `BatchCertified`, `BatchRecalled`, `ParticipantRegistered`, `ParticipantRemoved`.
 
@@ -196,6 +204,8 @@ Switching from revert strings to custom errors cut deployment gas by 252,407 (8.
 
 The `registerBatch` minimum and average move by a few gas units between runs: the tests derive expiry dates from the current block time, and calldata cost depends on the bytes of that timestamp. All other figures are stable.
 
+**On Polygon Amoy.** Single transactions sent while loading the demo data used about 20-32 % more gas than the local averages: `registerBatch` 345,496 (595,898 with a Certificate of Analysis CID), `certifyBatch` 84,292, `transferCustody` 96,975, `confirmReceipt` 92,417. The temperature alert on batch 3 used 403,513, about twice the local figure, because the tests pass a 5-character placeholder while the real 59-character log CID is stored twice (in the history and in the document list). The same goes, to a lesser degree, for registration with a real CID.
+
 ### Run the whole app locally
 
 This needs three terminals, each starting in the repo folder. Nothing here costs real money; the local chain gives you 20 funded test accounts.
@@ -256,7 +266,7 @@ With the app running locally, this follows one new batch through every role:
 6. **Sensor** (optional): run the temperature simulator (below) against the batch ID to record an out-of-range reading. The batch then shows a flame on its road and can no longer be dispensed.
 7. **Patient** (`/verify`, no wallet): type the lot number from the box, or open `/verify?lot=<lot number>` directly. The page shows "safe to use" or the reason it is not, plus the batch's journey and documents, and it updates live when a recall or alert happens.
 
-**Admin** (`/admin`): onboard a new wallet with a role and a display name, or remove a role.
+**Admin** (`/admin`): onboard a new wallet with a role and a display name. Taking a role away is done with `removeParticipant` from the console (below).
 
 The same steps work against the Amoy deployment once the app is synced to it (section 8), with each role's wallet connected through MetaMask.
 
@@ -375,9 +385,20 @@ The team deployment is already live (table below), so you only need these steps 
 
 The same details are in [`deployments/amoy.json`](deployments/amoy.json). To point the web app at this contract, run `npm run sync-contract -- 0x194b7DdB2c70b89F8E8A312A9eaAdb8f6cb7A491 amoy` in `frontend/`. Anyone can use the patient page (`/verify`) against it without a wallet; each role page needs a wallet that has been onboarded with that role.
 
+**Demo batches on this contract.** Type one of these lot numbers into the patient page (`/verify`):
+
+| Batch | Lot | Product |
+|---|---|---|
+| 1 | `INS-2611-A` | Insulin 100IU, certified, used for the hand-off demo |
+| 2 | `AMX-2611-B` | Amoxicillin, certified, used for the recall demo |
+| 3 | `SENSOR-TEST-001` | Insulin 100IU, has a real temperature alert, so it shows "Do not use" |
+| 4, 5 | `INS-2611-C`, `AMX-2611-D` | Spare copies of batches 1 and 2 |
+
+The sensor alert on batch 3 is [this transaction](https://amoy.polygonscan.com/tx/0x7d0bb7f13535d17ff8e656e9a19cb95ff4f1f8ee9ccfe11fa535dd5b746260c1); its reading log is on IPFS at [`bafkreiagftiw…hdu2i`](https://gateway.pinata.cloud/ipfs/bafkreiagftiw6chxmrnwxt2rjstjcfe24m7l3lknfghdfhmrfqeh2hdu2i).
+
 This deployment (21 Nov 2026) includes lot-number lookup, the temperature-breach dispense rule, history pagination and named custom errors. It replaces two earlier deployments that should no longer be used: `0x2749c1613F6dfF8283434885b985d287AC5FA2B8` (10 Nov, text error messages) and `0x761F1e5344E376aB658e6d2AD8bA2f809c7C2A3f` (the first one, before lot lookup and pagination).
 
-To onboard the demo participants (Acme Pharma, FastMed Logistics, Tempe Pharmacy, Drug Regulator) and give each one 0.15 test POL for gas, the admin runs this with the deployer's `PRIVATE_KEY` in `.env`. The wallets are listed in [`deployments/amoy-demo-participants.json`](deployments/amoy-demo-participants.json). Re-running it is safe, because finished steps are skipped.
+To onboard the demo participants (Acme Pharma, FastMed Logistics, Tempe Pharmacy, Drug Regulator) and give each one 0.15 test POL for gas, the admin runs this with the deployer's `PRIVATE_KEY` in `.env`. The wallets are listed in [`deployments/amoy-demo-participants.json`](deployments/amoy-demo-participants.json). Re-running it is safe, because finished steps are skipped. The sensor wallet ("IoT Simulator", `0xe702824e3DB53853da4FfFBea2A0EdA7E14065a8`) was given `SENSOR_ROLE` separately.
 
 ```bash
 npm run demo:onboard
@@ -389,8 +410,8 @@ npm run demo:onboard
 |---|---|---|---|
 | Smart Contract Design Draft | 11/01/2026 | Interfaces, roles, core logic, repo, README, first tests | ✅ Done |
 | Interim Demo | 11/15/2026 | Amoy deployment and verification, lot lookup, breach dispense rule, paged history, IPFS uploads, sensor alerts with real CIDs, a page for every role, live patient page | ✅ Done |
-| Code freeze | 11/25/2026 | Custom contract errors, file upload from the web app, QR codes on batch cards, 100 % test coverage, refreshed gas table, final README | In progress |
-| Final Project | 12/04/2026 | Final code, IEEE report, presentation and demo video | Planned |
+| Code freeze | 11/25/2026 | Custom contract errors, file upload from the web app, QR codes on batch cards, 100 % test coverage, refreshed gas table, final README | ✅ Done |
+| Final Project | 12/04/2026 | Final code, IEEE report, recorded presentation with a live demo on Amoy | ✅ Done |
 
 **Out of scope:** real sensor hardware, mainnet deployment, and integration with existing industry systems.
 
@@ -406,7 +427,7 @@ Every member owns a blockchain development task. Commit history in each area is 
 | Neric Joel | Contract tests, edge cases, coverage and gas report, plus Amoy deployment, explorer verification and the setup, usage and deployment docs | `test/`, `scripts/`, README sections 6 to 9 |
 | Rohan Chandrashekar | IPFS uploads (real CIDs on-chain) and the IoT simulator alert flow | `offchain/` |
 
-**Workflow:** feature branches and pull requests, with at least one teammate reviewing each PR before merge. Tasks are tracked on the GitHub Projects board.
+**Workflow:** feature branches and pull requests into `main`, reviewed by a teammate.
 
 ## 11. References
 
