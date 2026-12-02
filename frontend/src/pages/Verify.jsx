@@ -26,7 +26,8 @@ const TIPS = [
 ];
 
 export default function Verify() {
-  const { reader, who } = useWallet();
+  // Always the public endpoint, so the check works whatever network MetaMask is on.
+  const { publicReader: reader, who } = useWallet();
   const [params] = useSearchParams();
   const [q, setQ] = useState(params.get("lot") || "");
   const [result, setResult] = useState(null);
