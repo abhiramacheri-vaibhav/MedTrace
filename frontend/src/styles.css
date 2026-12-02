@@ -357,7 +357,7 @@ a.tread .ic { font-size: 14px; }
 .verify .right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
 .tips { display: flex; gap: 10px; }
 .tips > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 16px; background: var(--cream); text-align: center; font-size: 14px; font-weight: 800; }
-.photo-ph { height: 260px; border-radius: 16px; border: 2px dashed var(--sand-line); background: repeating-linear-gradient(135deg, #FFF1E6 0 12px, #FFF7EC 12px 24px); display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 16px; font-size: 14px; color: var(--ink2); }
+.lot-pic { display: block; width: 100%; height: auto; max-height: 260px; border-radius: 16px; background: var(--cream); padding: 12px; }
 
 /* Roster (operator) */
 .roster { display: flex; flex-direction: column; }
@@ -371,6 +371,12 @@ a.tread .ic { font-size: 14px; }
   .float-tile { display: none; }
   .topbar { padding: 0 20px; }
   .verify { flex-direction: column; } .verify .left { width: 100%; }
+}
+
+/* Phones: let the top bar wrap instead of overflowing its fixed height. */
+@media (max-width: 640px) {
+  .topbar { height: auto; min-height: 64px; padding: 10px 16px; flex-wrap: wrap; row-gap: 8px; column-gap: 12px; }
+  .topbar > .row { flex-wrap: wrap; row-gap: 8px; column-gap: 12px !important; }
 }
 
 /* Motion */
